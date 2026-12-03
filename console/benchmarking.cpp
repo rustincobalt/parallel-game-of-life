@@ -9,18 +9,20 @@
 #include <numeric>
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 // #include "../include/Life.hpp"
 #include "../include/LifeOMPBlocks.hpp"
 #include "../include/LifeOMPColumns.hpp"
 #include "../include/LifeOMPRows.hpp"
 #include "../include/LifeSeq.hpp"
+#include "../include/LifeThreads.hpp"
 
 // using Clock = std::chrono::high_resolution_clock;
 using Clock = std::chrono::steady_clock;
 using ms = std::chrono::duration<double, std::milli>;
 
-constexpr int GENERATIONS = 250;
+constexpr int GENERATIONS = 50;
 constexpr int WARMUP_RUNS = 5;
 constexpr int MEASURE_RUNS = 25;
 
@@ -52,7 +54,8 @@ std::vector<std::pair<int, int>> gridSizes = {
     {2250,2250},
     {2500,2500},
     {3000,3000},
-    // {4000,4000},
+    {4000,4000},
+    {5000,5000}
     // {6000,6000},
     // {10'000, 10'000}
 };
@@ -73,7 +76,8 @@ enum class AlgorithmType {
     Sequential,
     OMP_Rows,
     OMP_Columns,
-    OMP_Blocks
+    OMP_Blocks, 
+    Threads
 };
 
 // ============================================================
@@ -156,6 +160,14 @@ std::unique_ptr<Life> createLife(
         );
     }
 
+    if (type == AlgorithmType::Threads) {
+        return std::make_unique<LifeThreads>(
+            height,
+            width,
+            threads
+        );
+    }
+
     return std::make_unique<LifeOMPBlocks>(
         height,
         width,
@@ -192,7 +204,7 @@ void writeMeasurement(
 ) {
     fprintf(
         csv,
-        "%s,%d,%d,%d,%d,%.2f,%d,%.6f\n",
+        "%s,%d,%d,%d,%d,%.2f,%d,%.6f,NULL\n",
         name.c_str(),
         width,
         height,
@@ -259,8 +271,7 @@ void performBenchmark(AlgorithmType type, const std::string& name, FILE* csv) {
                     // === WARM UP ===
                     // auto warmupLife = createLife(type, height, width, threads);
                     auto localLife = createLife(type, height, width, threads);
-                    localLife->generateRandomGrid(seed, (int)fill*100);
-
+                    localLife->generateRandomGrid(seed, (int)(fill*100));
                     for (int i = 0; i < WARMUP_RUNS; i++) 
                         benchmarkLife(*localLife);
                     
@@ -278,13 +289,13 @@ void performBenchmark(AlgorithmType type, const std::string& name, FILE* csv) {
 
                         // auto localLife = createLife(type,height,width,threads);
 
-                        localLife->generateRandomGrid(seed,fill);
+                        localLife->generateRandomGrid(seed,(int)(fill*100));
 
                         double elapsed = benchmarkLife(*localLife);
 
                         measurements.push_back(elapsed);
 #ifdef CONSOLE_PRINT
-                        printf("Run %2d/%d : %.3f ms\n",run + 1,MEASURE_RUNS,elapsed);
+                        printf("Run %2d/%d : %.3f ms | %8d\n",run + 1,MEASURE_RUNS,elapsed, localLife->calculateAlive());
 #endif
                         writeMeasurement(csv,name,width,height,threads,seed,fill,run,elapsed);
                     }
@@ -295,8 +306,8 @@ void performBenchmark(AlgorithmType type, const std::string& name, FILE* csv) {
 #ifdef CONSOLE_PRINT
                     printf("Average: %.3f ms (filtered count=%zu)\n", avg, filtered.size());
 #endif
-                    fprintf(csv,"%s,%d,%d,%d,%d,%.2f,AVG,%.6f\n",
-                        name.c_str(),width,height,threads,seed,fill,avg);
+                    fprintf(csv,"%s,%d,%d,%d,%d,%.2f,AVG,%.6f,%12d\n",
+                        name.c_str(),width,height,threads,seed,fill,avg,localLife->calculateAlive());
 
                     fflush(csv);
                 }
@@ -307,11 +318,26 @@ void performBenchmark(AlgorithmType type, const std::string& name, FILE* csv) {
 
 // ============================================================
 
-int main() {
-    // "ROW_Separate_Chunk_NoReInit.csv" +
-    // "ROW_Together_Chunk_NoReInit.csv" 
-    // "ROW_Together_Row_NoReInit.csv"
-    FILE* csv = fopen("RowPure.csv", "w");
+int main(int argc, char** argv) {
+
+    if (argc < 3) {
+        printf("Usage:\n");
+        printf(
+            "benchmarking <output.csv> <algorithms...>\n\n"
+        );
+
+        printf("Available algorithms:\n");
+        printf("  Sequential\n");
+        printf("  OMPRows\n");
+        printf("  OMPColumns\n");
+        printf("  OMPBlocks\n");
+
+        return 1;
+    }
+
+    const char* outputFile = argv[1];
+
+    FILE* csv = fopen(outputFile, "w");
 
     if (!csv) {
         printf("Failed to open CSV.\n");
@@ -327,37 +353,56 @@ int main() {
         "Seed,"
         "FillPercent,"
         "Run,"
-        "TimeMs\n"
+        "TimeMs,"
+        "Alive\n"
     );
+
+       std::unordered_map<std::string, AlgorithmType> algorithms = {
+            {"Sequential", AlgorithmType::Sequential},
+            {"OMPRows", AlgorithmType::OMP_Rows},
+            {"OMPColumns", AlgorithmType::OMP_Columns},
+            {"Threads", AlgorithmType::Threads}
+        };
+
+
 
     printf("=====================================\n");
     printf("GAME OF LIFE BENCHMARK\n");
     printf("Press any key to stop.\n");
     printf("=====================================\n");
 
-    // performBenchmark(
-    //     AlgorithmType::Sequential,
-    //     "Sequential",
-    //     csv
-    // );
+    
+    for (int i = 2; i < argc; i++) {
 
-    performBenchmark(
-        AlgorithmType::OMP_Rows,
-        "OMP_Rows",
-        csv
-    );
+        std::string algorithmArg = argv[i];
 
-    // performBenchmark(
-    //     AlgorithmType::OMP_Columns,
-    //     "OMP_Columns",
-    //     csv
-    // );
+        auto it = algorithms.find(algorithmArg);
 
-    // performBenchmark(
-    //     AlgorithmType::OMP_Blocks,
-    //     "OMP_Blocks",
-    //     csv
-    // );
+        if (it == algorithms.end()) {
+
+            printf(
+                "Unknown algorithm: %s\n",
+                algorithmArg.c_str()
+            );
+
+            continue;
+        }
+
+        const std::string& name = it->first;
+        const AlgorithmType& type = it->second;
+        
+        printf(
+            "\nRunning benchmark for: %s\n",
+            name.c_str()
+        );
+
+        performBenchmark(
+            type,
+            name.c_str(),
+            csv
+        );
+    }
+
 
     fclose(csv);
 

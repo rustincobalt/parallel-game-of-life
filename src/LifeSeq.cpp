@@ -13,11 +13,8 @@ void LifeSeq::updateGrid() {
     updateVerticalPadding(currGrid, 1, width-2);
 
     
-    // updateRowRange(currGrid, nextGrid, 1, rows-2);
     updateBlock(currGrid, nextGrid, 1, rows-2, 1, width-2);
     currGrid.swap(nextGrid);
-    // calcPixelsRowRange(currGrid, 1, rows-2);
-    // calcPixelsBlock(currGrid, 1, rows-2, 1, width-2);
 }
 
 

@@ -198,7 +198,7 @@ void AppUI::drawModeDropdown()
 
     int mode = state->getMode();
     if (GuiDropdownBox({x, dropDownDemoPositionY+textSpacing, w, h},
-        "Demo;Test;Measure",
+        "Demo;Test",
         &mode,
         dropDown00EditMode)) {
         dropDown00EditMode = !dropDown00EditMode;
@@ -214,7 +214,7 @@ void AppUI::drawAlgorithmDropdown()
     int algorithm = state->getAlgorithm();
     GuiLabel({x, dropDownAlgoPositionY, w, h}, "Algorithm");
         if (GuiDropdownBox({x, dropDownAlgoPositionY+textSpacing, w, h},
-            "Sequential;OpenMPBlocks;OpenMPColumns;OpenMPRows",
+            "Sequential;ThreadsRows;OpenMPColumns;OpenMPRows",
             &algorithm,
             dropDown01EditMode)) {
             dropDown01EditMode = !dropDown01EditMode;

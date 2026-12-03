@@ -26,15 +26,6 @@ void App::generateTextureFromImage(Texture2D& texture, int w, int h){
 }
 
 
-// void App::recreateSimulation()
-// {
-//     generateTextureFromImage(gridTexture, state.getCellsX(), state.getCellsY());
-
-//     UpdateTexture(
-//         gridTexture,
-//         simulation->getPixels().data());
-// }
-
 void App::generateGridBasedOnMode(){
 
     if(state.getMode() == 1){
@@ -59,7 +50,7 @@ void App::initSimulationBasedOnAlgorithm(){
     {
         case 1:
             simulation =
-                std::make_unique<LifeOMPBlocks>(
+                std::make_unique<LifeThreads>(
                     state.getCellsY(),
                     state.getCellsX(),
                     0XFF000000,
@@ -140,14 +131,6 @@ void App::handleEvents(){
         initSimulationBasedOnAlgorithm();
         generateGridBasedOnMode();
     }
-
-
-    // if (ui.gridSizeChanged())
-    // {
-    //     recreateSimulation();
-
-    //     state.updateGridLayout();
-    // }
 }
 
 void App::runAppLoop(){

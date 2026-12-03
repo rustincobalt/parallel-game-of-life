@@ -12,6 +12,7 @@ extern "C" {
 #include "LifeOMPBlocks.hpp"
 #include "LifeOMPColumns.hpp"
 #include "LifeOMPRows.hpp"
+#include "LifeThreads.hpp"
 
 #include <string>
 #include <memory>

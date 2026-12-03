@@ -42,6 +42,8 @@ for col in numeric_cols:
 seq["TimeMs"] = seq["TimeMs"] / 250.0
 omp["TimeMs"] = omp["TimeMs"] / 250.0
 
+
+
 # =========================================================
 # MERGE SEQUENTIAL + PARALLEL
 # =========================================================

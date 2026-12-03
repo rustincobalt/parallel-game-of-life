@@ -100,10 +100,11 @@ class Life{
     const vector<uint32_t>& getPixels();
 
     void generateRandomGrid(int seed, int fillPercent);
-    void loadPrimitive(int);
+    virtual void loadPrimitive(int);
 
     int getRealHeight() const;
     int getRealWidth() const;
 
     bool operator==(const Life& other) const;
+    int calculateAlive();
 };

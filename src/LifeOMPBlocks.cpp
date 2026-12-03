@@ -8,7 +8,8 @@ LifeOMPBlocks::LifeOMPBlocks(
     Life(h, w),
     threadsNumber(threads)
 {
-    calculateBlockSizes();
+    calculateRowChunkSize();
+    calculateColumnChunkSize();
 }
 
 LifeOMPBlocks::LifeOMPBlocks(
@@ -21,8 +22,52 @@ LifeOMPBlocks::LifeOMPBlocks(
     Life(h, w, deadColor, aliveColor),
     threadsNumber(threads)
 {
-    calculateBlockSizes();
+   
+    calculateRowChunkSize();
+    calculateColumnChunkSize();
 }
+
+void LifeOMPBlocks::calculateRowChunkSize() {
+    const int realRows = rows - 2;
+    
+    if (realRows < 256) {
+        blockHeight = 1;
+        return;
+    }
+
+    const int targetChunks = threadsNumber * 1.8;
+
+
+    int chunk = realRows / targetChunks;
+
+    chunk = (chunk / 64) * 64;
+
+    if (chunk < 64)
+        chunk = 64;
+
+    blockHeight = chunk;
+}
+
+void LifeOMPBlocks::calculateColumnChunkSize() {
+    const int realWidth = width - 2;
+
+    if (realWidth < 256) {
+        blockWidth = 1;
+        return;
+    }
+
+    const int targetChunks = threadsNumber * 1.8;
+
+    int chunk = realWidth / targetChunks;
+
+    chunk = (chunk / 64) * 64;
+
+    if (chunk < 64)
+        chunk = 64;
+
+    blockWidth = chunk;
+}
+
 
 void LifeOMPBlocks::calculateBlockSizes(){
     const int usableRows = rows - 2;
@@ -60,10 +105,10 @@ void LifeOMPBlocks::UpdateGridParallelInternal() {
     for (int row = 1; row < rows - 1; row+=blockHeight) {
         for (int col = 1; col < width - 1; col++) {
             const int endRow = std::min(row + blockHeight - 1, rows - 2);
-            // const int endCol = std::min(col + blockWidth - 1, width - 2);
+            const int endCol = std::min(col + blockWidth - 1, width - 2);
 
             updateBlock(currGrid, nextGrid, row, endRow, col, col);
-            calcPixelsBlock(nextGrid, row, endRow, col, col);
+            // calcPixelsBlock(nextGrid, row, endRow, col, col);
         }
     }
 
@@ -110,11 +155,11 @@ void LifeOMPBlocks::updateGrid()
                     col,
                     col);
 
-                calcPixelsBlock(nextGrid,
-                    row,
-                    endRow,
-                    col,
-                    col);
+                // calcPixelsBlock(nextGrid,
+                //     row,
+                //     endRow,
+                //     col,
+                //     col);
             }
         }     
     }

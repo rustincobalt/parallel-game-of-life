@@ -1,16 +1,16 @@
 #include "../include/LifeOMPColumns.hpp"
 
 void LifeOMPColumns::calculateColumnChunkSize() {
-    const int realRows = rows - 2;
+    const int realWidth = width - 2;
 
-    if (realRows < 256) {
+    if (realWidth < 256) {
         colChunkSize = 1;
         return;
     }
 
     const int targetChunks = threadsNumber * 1.8;
 
-    int chunk = realRows / targetChunks;
+    int chunk = realWidth / targetChunks;
 
     chunk = (chunk / 64) * 64;
 

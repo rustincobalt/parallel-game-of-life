@@ -58,7 +58,7 @@ void LifeOMPRows::UpdateGridParallelInternal()
     updateCornersPadding(currGrid);
 
     #pragma omp for schedule(dynamic)
-    for (int row = 1; row < rows - 1; row += rowChunkSize){
+    for (int row = 1; row < rows - 1; row+=rowChunkSize){
         
         const int enRow = std::min(row + rowChunkSize - 1, rows - 2);
 
@@ -78,14 +78,11 @@ void LifeOMPRows::updateGrid()
         #pragma omp single nowait
         updateHorizontalPadding(currGrid, 1, rows - 2);
         
-
         #pragma omp single nowait
         updateVerticalPadding(currGrid, 1, width - 2);
         
-
         #pragma omp single // implicit barrier
         updateCornersPadding(currGrid);
-
 
         #pragma omp for schedule(dynamic)
         for (int row = 1; row < rows - 1; row += rowChunkSize){

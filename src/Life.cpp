@@ -282,3 +282,13 @@ bool Life::operator==(const Life& other) const
 {
     return currGrid == other.currGrid;
 }
+
+
+int Life::calculateAlive(){
+
+    int alive = 0;
+    for (const int cell : this->currGrid) {
+        alive += (cell) ? 1 : 0;
+    }
+    return alive;
+}

@@ -12,6 +12,8 @@ private:
     int blockWidth;
 
     void calculateBlockSizes();
+    void calculateRowChunkSize();
+    void calculateColumnChunkSize();
 
 public:
     LifeOMPBlocks(
